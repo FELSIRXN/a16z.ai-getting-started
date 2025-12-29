@@ -45,9 +45,16 @@ const client = createClient(
   { auth }
 );
 
+// Configure PayPerQ endpoint (OpenAI-compatible API)
+const ppqBaseURL = process.env.PPQ_API_BASE || "https://api.ppq.ai";
 await SupabaseVectorStore.fromDocuments(
   langchainDocs.flat(),
-  new OpenAIEmbeddings({ openAIApiKey: process.env.OPENAI_API_KEY }),
+  new OpenAIEmbeddings({ 
+    openAIApiKey: process.env.PPQ_API_KEY || process.env.OPENAI_API_KEY,
+    configuration: {
+      baseURL: ppqBaseURL,
+    },
+  }),
   {
     client,
     tableName: "documents",

@@ -9,10 +9,21 @@ export default function QAModal({
   open: boolean;
   setOpen: any;
 }) {
-  const { completion, input, isLoading, handleInputChange, handleSubmit } =
+  const { completion, input, isLoading, handleInputChange, handleSubmit, error } =
     useCompletion({
-      api: "/api/qa-pinecone",
+      api: "/api/qa-pg-vector",
+      onError: (error) => {
+        // #region agent log
+        fetch('http://127.0.0.1:7243/ingest/8446c92f-e0cb-4d88-8c13-5cffc0f9f5c2',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'QAModal.tsx:15',message:'useCompletion onError',data:{errorMessage:error?.message,errorStack:error?.stack},timestamp:Date.now(),sessionId:'debug-session',runId:'run1',hypothesisId:'B'})}).catch(()=>{});
+        // #endregion
+        console.error("Completion error:", error);
+      },
     });
+  // #region agent log
+  if (error) {
+    fetch('http://127.0.0.1:7243/ingest/8446c92f-e0cb-4d88-8c13-5cffc0f9f5c2',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'QAModal.tsx:22',message:'Error state detected',data:{errorMessage:error?.message,isLoading,hasCompletion:!!completion},timestamp:Date.now(),sessionId:'debug-session',runId:'run1',hypothesisId:'B'})}).catch(()=>{});
+  }
+  // #endregion
 
   return (
     <Transition.Root show={open} as={Fragment}>
@@ -68,6 +79,11 @@ export default function QAModal({
                       </div>
                     )}
 
+                    {error && (
+                      <div className="mt-2">
+                        <p className="text-sm text-red-400">Error: {error.message || "An error occurred"}</p>
+                      </div>
+                    )}
                     {isLoading && !completion && (
                       <p className="flex items-center justify-center mt-4">
                         <svg
