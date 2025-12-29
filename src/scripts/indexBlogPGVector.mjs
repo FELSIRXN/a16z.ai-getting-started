@@ -47,16 +47,27 @@ const client = createClient(
 
 // Configure PayPerQ endpoint (OpenAI-compatible API)
 const ppqBaseURL = process.env.PPQ_API_BASE || "https://api.ppq.ai";
+const ppqApiKey = process.env.PPQ_API_KEY || process.env.OPENAI_API_KEY;
+
+// Set environment variable for LangChain to use (LangChain v0.0.100 uses env vars)
+// LangChain reads OPENAI_API_BASE from environment
+const originalBaseURL = process.env.OPENAI_API_BASE;
+process.env.OPENAI_API_BASE = ppqBaseURL;
+
 await SupabaseVectorStore.fromDocuments(
   langchainDocs.flat(),
   new OpenAIEmbeddings({ 
-    openAIApiKey: process.env.PPQ_API_KEY || process.env.OPENAI_API_KEY,
-    configuration: {
-      baseURL: ppqBaseURL,
-    },
+    openAIApiKey: ppqApiKey,
   }),
   {
     client,
     tableName: "documents",
   }
 );
+
+// Restore original base URL if it existed
+if (originalBaseURL) {
+  process.env.OPENAI_API_BASE = originalBaseURL;
+} else {
+  delete process.env.OPENAI_API_BASE;
+}

@@ -117,13 +117,15 @@ export async function POST(req: Request) {
     const ppqApiKey = process.env.PPQ_API_KEY || process.env.OPENAI_API_KEY;
     const ppqModel = process.env.PPQ_MODEL || "gpt-4o-mini";
 
+    // Set environment variable for LangChain to use (LangChain v0.0.100 uses env vars)
+    // LangChain reads OPENAI_API_BASE from environment
+    const originalBaseURL = process.env.OPENAI_API_BASE;
+    process.env.OPENAI_API_BASE = ppqBaseURL;
+
     const vectorStoreStartTime = Date.now();
     const vectorStore = await SupabaseVectorStore.fromExistingIndex(
       new OpenAIEmbeddings({ 
         openAIApiKey: ppqApiKey,
-        configuration: {
-          baseURL: ppqBaseURL,
-        },
       }),
       {
         client,
@@ -140,11 +142,15 @@ export async function POST(req: Request) {
       streaming: true,
       modelName: ppqModel,
       openAIApiKey: ppqApiKey,
-      configuration: {
-        baseURL: ppqBaseURL,
-      },
       callbackManager: CallbackManager.fromHandlers(handlers),
     });
+
+    // Restore original base URL if it existed
+    if (originalBaseURL) {
+      process.env.OPENAI_API_BASE = originalBaseURL;
+    } else {
+      delete process.env.OPENAI_API_BASE;
+    }
     // #region agent log
     fetch('http://127.0.0.1:7243/ingest/8446c92f-e0cb-4d88-8c13-5cffc0f9f5c2',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'qa-pg-vector/route.ts:115',message:'Before chain.call',data:{hasModel:!!model,hasStream:!!stream,openaiKeyLength:process.env.OPENAI_API_KEY?.length||0},timestamp:Date.now(),sessionId:'debug-session',runId:'run1',hypothesisId:'D'})}).catch(()=>{});
     // #endregion
